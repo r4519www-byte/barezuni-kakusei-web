@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>バレずに覚醒！！｜ステルス＆100mダッシュHTML5ゲーム</title>
+  <meta
+    name="description"
+    content="監視員の目を盗んでエナジードリンクを飲み干し、覚醒パワーを溜めて100m走で1位を目指すブラウザゲーム「バレずに覚醒！！」です。PC・スマホ両対応。"
+  />
+  <style>
+    :root {
+      --bg: #0c1220;
+      --panel: #151f36;
+      --panel-2: #1c2946;
+      --text: #f3f6fc;
+      --muted: #b7c4de;
+      --accent: #38bdf8;
+      --accent-2: #f59e0b;
+      --danger: #ef4444;
+      --border: rgba(255, 255, 255, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background: radial-gradient(circle at top, #1a2847 0%, var(--bg) 65%);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    .page-wrap {
+      max-width: 980px;
+      margin: 0 auto;
+    }
+
+    header.site-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-bottom: 14px;
+    }
+
+    header.site-header h1 {
+      margin: 0;
+      font-size: clamp(1.2rem, 3vw, 1.65rem);
+      letter-spacing: 0.03em;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .game-shell {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    .canvas-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #080d18;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: manipulation;
+      user-select: none;
+    }
+
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 12px;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      appearance: none;
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #38bdf8, #0284c7);
+      color: #061324;
+    }
+
+    .btn-action {
+      background: linear-gradient(135deg, #fbbf24, #d97706);
+      color: #1c1102;
+    }
+
+    .btn-secondary {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .status-note {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    section.guide {
+      margin-top: 18px;
+      padding: 18px 20px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+
+    section.guide h2 {
+      margin: 0 0 8px;
+      font-size: 1.15rem;
+    }
+
+    section.guide p {
+      margin: 0 0 12px;
+      color: var(--muted);
+    }
+
+    section.guide ul {
+      margin: 0;
+      padding-left: 20px;
+      color: var(--text);
+    }
+
+    section.guide li {
+      margin-bottom: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="page-wrap">
+    <header class="site-header">
+      <h1>バレずに覚醒！！</h1>
+      <span class="badge">HTML5 ミニゲーム</span>
+    </header>
+
+    <main class="game-shell">
+      <div class="canvas-box">
+        <canvas id="gameCanvas" width="960" height="540" aria-label="バレずに覚醒 ゲーム画面"></canvas>
+      </div>
+
+      <div class="controls-bar">
+        <div class="btn-group">
+          <button id="startBtn" class="btn-primary" type="button">スタート / リスタート</button>
+          <button id="actionBtn" class="btn-action" type="button">飲む / ダッシュ</button>
+          <button id="soundBtn" class="btn-secondary" type="button">音：ON</button>
+        </div>
+        <div id="hudSummary" class="status-note">覚醒パワー：0% ｜ 準備中</div>
+      </div>
+    </main>
+
+    <section class="guide" aria-label="遊び方">
+      <h2>遊び方</h2>
+      <p>
+        「バレずに覚醒！！」は、監視員の目を盗んでエナジードリンクを飲み、溜めた覚醒パワーで100mダッシュの1位を目指すアクションゲームです。
+      </p>
+      <ul>
+        <li><strong>① 控室ステルス：</strong>画面の押下・長押し、または <code>Space</code> キー長押しでドリンクを飲み、覚醒パワーを溜めます。監視員がこちらを向いたらすぐ離して隠れましょう。</li>
+        <li><strong>② 100m走：</strong>タップまたは <code>Space</code> / <code>Enter</code> / 矢印キー連打で加速します。リズムよく押すと <code>BURST!!</code> が発生しやすくなります。</li>
+        <li><strong>③ 勝利の目安：</strong>パワー0%では上位争いが厳しく、85〜100%以上のチャージと連打が1位への近道です。</li>
+      </ul>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+      const startBtn = document.getElementById("startBtn");
+      const actionBtn = document.getElementById("actionBtn");
+      const soundBtn = document.getElementById("soundBtn");
+      const hudSummary = document.getElementById("hudSummary");
+
+      const W = canvas.width;
+      const H = canvas.height;
+
+      let soundEnabled = true;
+      let audioCtx = null;
+
+      function ensureAudio() {
+        if (!soundEnabled) return null;
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) {
+            audioCtx = new AudioContextClass();
+          }
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playTone(freq, duration = 0.08, type = "sine", gainVal = 0.08) {
+        const ctxAudio = ensureAudio();
+        if (!ctxAudio) return;
+        const osc = ctxAudio.createOscillator();
+        const gain = ctxAudio.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctxAudio.currentTime);
+        gain.gain.setValueAtTime(gainVal, ctxAudio.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctxAudio.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(ctxAudio.destination);
+        osc.start();
+        osc.stop(ctxAudio.currentTime + duration);
+      }
+
+      const roles = [
+        { name: "あなた", role: "新人ランナー", color: "#38bdf8", shirt: "#0284c7" },
+        { name: "カイト", role: "短距離エース", color: "#f97316", shirt: "#ea580c" },
+        { name: "レン", role: "スプリンター", color: "#a855f7", shirt: "#7e22ce" },
+        { name: "ハル", role: "記録保持者", color: "#eab308", shirt: "#ca8a04" }
+      ];
+
+      const state = {
+        phase: "title", // title | stealth | race | busted | finish
+        timer: 0,
+        charge: 0, // 0..120
+        holdingDrink: false,
+        watcherAlert: 0, // 0: safe, 1: feint(?), 2: watching(!)
+        watcherTimer: 0,
+        graceTimer: 0,
+        burstPopups: [],
+        lastTapTime: 0,
+        runners: [],
+        finishOrder: [],
+        raceTime: 0,
+        reason: ""
+      };
+
+      function resetGame() {
+        state.phase = "stealth";
+        state.timer = 10.0;
+        state.charge = 0;
+        state.holdingDrink = false;
+        state.watcherAlert = 0;
+        state.watcherTimer = 1.4;
+        state.graceTimer = 0;
+        state.burstPopups = [];
+        state.lastTapTime = 0;
+        state.finishOrder = [];
+        state.raceTime = 0;
+        state.reason = "";
+        state.runners = roles.map((r, idx) => ({
+          id: idx,
+          name: r.name,
+          role: r.role,
+          color: r.color,
+          shirt: r.shirt,
+          distance: 0,
+          speed: 0,
+          baseSpeed: idx === 0 ? 4.2 : [12.2, 13.0, 14.0][idx - 1],
+          surgeTimer: 0.6 + idx * 0.25,
+          surgeOffset: 0,
+          finished: false,
+          finishTime: null,
+          finishRank: null
+        }));
+        playTone(520, 0.1, "triangle", 0.08);
+      }
+
+      function startRace() {
+        state.phase = "race";
+        state.holdingDrink = false;
+        state.raceTime = 0;
+        state.finishOrder = [];
+        const c = state.charge;
+        const player = state.runners[0];
+        if (c <= 0.5) {
+          player.baseSpeed = 4.2;
+        } else if (c < 55) {
+          player.baseSpeed = 4.5 + (c / 55) * 4.2;
+        } else if (c < 85) {
+          player.baseSpeed = 8.7 + ((c - 55) / 30) * 3.8;
+        } else {
+          player.baseSpeed = 12.5 + Math.min(3.5, ((c - 85) / 35) * 3.5);
+        }
+        playTone(660, 0.12, "sawtooth", 0.08);
+      }
+
+      function triggerTapAction(isPressStart) {
+        ensureAudio();
+        if (state.phase === "title" || state.phase === "busted" || state.phase === "finish") {
+          if (isPressStart) resetGame();
+          return;
+        }
+
+        if (state.phase === "stealth") {
+          state.holdingDrink = true;
+          return;
+        }
+
+        if (state.phase === "race" && isPressStart) {
+          const player = state.runners[0];
+          if (player.finished) return;
+
+          const now = performance.now() / 1000;
+          const interval = state.lastTapTime > 0 ? now - state.lastTapTime : 99;
+          state.lastTapTime = now;
+
+          const isRhythmBurst = interval >= 0.13 && interval <= 0.34;
+          const chargeFactor = Math.max(0.25, state.charge / 100);
+
+          if (state.charge <= 0.5) {
+            player.speed = Math.min(4.2, player.speed + 0.15);
+            playTone(220, 0.05, "sine", 0.05);
+          } else if (isRhythmBurst && state.charge >= 40) {
+            player.speed += 1.65 * chargeFactor;
+            state.burstPopups.push({
+              x: 240 + Math.random() * 40,
+              y: 250 + Math.random() * 30,
+              life: 0.75,
+              text: "BURST!!"
+            });
+            playTone(880, 0.09, "square", 0.08);
+          } else {
+            player.speed += 0.72 * chargeFactor;
+            playTone(440, 0.05, "triangle", 0.05);
+          }
+        }
+      }
+
+      function releaseHoldAction() {
+        if (state.phase === "stealth") {
+          state.holdingDrink = false;
+        }
+      }
+
+      function computeRanks() {
+        const sorted = [...state.runners].sort((a, b) => {
+          if (a.finished && b.finished) return a.finishTime - b.finishTime;
+          if (a.finished) return -1;
+          if (b.finished) return 1;
+          return b.distance - a.distance;
+        });
+        sorted.forEach((r, i) => {
+          r.liveRank = i + 1;
+        });
+        return sorted;
+      }
+
+      function update(dt) {
+        if (state.phase === "stealth") {
+          state.timer -= dt;
+          state.watcherTimer -= dt;
+
+          if (state.watcherAlert === 2 && state.graceTimer > 0) {
+            state.graceTimer -= dt;
+          }
+
+          if (state.watcherTimer <= 0) {
+            const roll = Math.random();
+            if (state.watcherAlert === 2) {
+              state.watcherAlert = 0;
+              state.watcherTimer = 0.85 + Math.random() * 0.75;
+              state.graceTimer = 0;
+            } else if (roll < 0.34) {
+              state.watcherAlert = 1; // ? feint
+              state.watcherTimer = 0.55 + Math.random() * 0.35;
+              playTone(390, 0.06, "sine", 0.05);
+            } else {
+              state.watcherAlert = 2; // ! watching
+              state.watcherTimer = 0.95 + Math.random() * 0.7;
+              state.graceTimer = 0.1;
+              playTone(180, 0.14, "sawtooth", 0.09);
+            }
+          }
+
+          if (state.holdingDrink) {
+            state.charge = Math.min(120, state.charge + dt * 36);
+            if (state.watcherAlert === 2 && state.graceTimer <= 0) {
+              state.phase = "busted";
+              state.reason = "監視員に見つかり、目からビームで爆散した……！";
+              playTone(110, 0.35, "sawtooth", 0.12);
+              return;
+            }
+          }
+
+          if (state.timer <= 0) {
+            startRace();
+          }
+        } else if (state.phase === "race") {
+          state.raceTime += dt;
+
+          for (const r of state.runners) {
+            if (r.finished) continue;
+
+            r.surgeTimer -= dt;
+            if (r.surgeTimer <= 0) {
+              r.surgeTimer = 0.45 + Math.random() * 0.5;
+              r.surgeOffset = (Math.random() * 2 - 1) * 1.45;
+            }
+
+            const lateKick = r.id !== 0 && r.distance >= 70 ? 1.1 : 0;
+            const targetSpeed = Math.max(
+              2.5,
+              r.baseSpeed + r.surgeOffset + lateKick
+            );
+
+            if (r.id === 0) {
+              r.speed += (targetSpeed - r.speed) * Math.min(1, dt * 3.2);
+              if (state.charge <= 0.5) {
+                r.speed = Math.min(4.2, r.speed);
+              } else {
+                const maxCap = 12.8 + Math.min(4.2, (state.charge / 100) * 4.2);
+                r.speed = Math.min(maxCap, r.speed);
+              }
+            } else {
+              r.speed += (targetSpeed - r.speed) * Math.min(1, dt * 5.0);
+            }
+
+            r.distance += r.speed * dt;
+
+            if (r.distance >= 100) {
+              r.distance = 100;
+              r.finished = true;
+              r.finishTime = state.raceTime;
+              state.finishOrder.push(r);
+              r.finishRank = state.finishOrder.length;
+            }
+          }
+
+          computeRanks();
+
+          if (state.runners[0].finished || state.finishOrder.length === state.runners.length) {
+            // 残りランナーもゴール完了させる
+            const remaining = state.runners
+              .filter((r) => !r.finished)
+              .sort((a, b) => b.distance - a.distance);
+            for (const rem of remaining) {
+              rem.finished = true;
+              rem.finishTime = state.raceTime + (100 - rem.distance) / Math.max(4, rem.speed);
+              state.finishOrder.push(rem);
+              rem.finishRank = state.finishOrder.length;
+            }
+            computeRanks();
+            state.phase = "finish";
+            playTone(784, 0.2, "triangle", 0.09);
+          }
+        }
+
+        for (let i = state.burstPopups.length - 1; i >= 0; i--) {
+          state.burstPopups[i].y -= dt * 42;
+          state.burstPopups[i].life -= dt;
+          if (state.burstPopups[i].life <= 0) {
+            state.burstPopups.splice(i, 1);
+          }
+        }
+
+        const sorted = computeRanks();
+        const player = state.runners[0];
+        if (state.phase === "stealth") {
+          hudSummary.textContent = `覚醒パワー：${Math.floor(state.charge)}% ｜ 残り ${Math.max(0, state.timer).toFixed(1)}秒`;
+        } else if (state.phase === "race" || state.phase === "finish") {
+          hudSummary.textContent = `現在 ${player.liveRank}位 / 4人 ｜ ${player.distance.toFixed(1)}m ｜ 覚醒 ${Math.floor(state.charge)}%`;
+        } else if (state.phase === "busted") {
+          hudSummary.textContent = `発覚！ ｜ 覚醒パワー：${Math.floor(state.charge)}%`;
+        } else {
+          hudSummary.textContent = `覚醒パワー：${Math.floor(state.charge)}% ｜ 準備中`;
+        }
+        void sorted;
+      }
+
+      function drawStadiumBg() {
+        // 空・屋根・照明塔
+        const sky = ctx.createLinearGradient(0, 0, 0, H);
+        sky.addColorStop(0, "#0b152b");
+        sky.addColorStop(0.55, "#15284c");
+        sky.addColorStop(1, "#1f3556");
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, W, H);
+
+        // スタンド観客席
+        ctx.fillStyle = "#101c33";
+        ctx.fillRect(0, 58, W, 110);
+        for (let row = 0; row < 4; row++) {
+          for (let col = 0; col < 48; col++) {
+            const x = col * 20 + 6;
+            const y = 68 + row * 22;
+            ctx.fillStyle = (col + row) % 3 === 0 ? "#38bdf8" : (col + row) % 2 === 0 ? "#f59e0b" : "#94a3b8";
+            ctx.fillRect(x, y, 8, 8);
+          }
+        }
+
+        // スコアボード
+        ctx.fillStyle = "#09101f";
+        ctx.fillRect(360, 14, 240, 38);
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(360, 14, 240, 38);
+        ctx.fillStyle = "#e2e8f0";
+        ctx.font = "bold 15px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("STADIUM ARENA - 100M", 480, 38);
+      }
+
+      function drawMetallicCan(x, y, scale = 1) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+
+        const grad = ctx.createLinearGradient(-22, 0, 22, 0);
+        grad.addColorStop(0, "#0369a1");
+        grad.addColorStop(0.25, "#e0f2fe");
+        grad.addColorStop(0.5, "#0284c7");
+        grad.addColorStop(0.8, "#bae6fd");
+        grad.addColorStop(1, "#0c4a6e");
+
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.roundRect(-20, -34, 40, 68, 7);
+        ctx.fill();
+
+        ctx.fillStyle = "#cbd5e1";
+        ctx.fillRect(-18, -38, 36, 6);
+        ctx.fillRect(-18, 32, 36, 5);
+
+        // 稲妻ラベル
+        ctx.fillStyle = "#facc15";
+        ctx.beginPath();
+        ctx.moveTo(2, -14);
+        ctx.lineTo(-8, 2);
+        ctx.lineTo(0, 2);
+        ctx.lineTo(-4, 16);
+        ctx.lineTo(9, -2);
+        ctx.lineTo(1, -2);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      function drawStealthScene() {
+        drawStadiumBg();
+
+        // 控室フロア
+        ctx.fillStyle = "#1e293b";
+        ctx.fillRect(0, 168, W, H - 168);
+
+        // 監視員（右側）
+        const wx = 750;
+        const wy = 290;
+        ctx.fillStyle = "#334155";
+        ctx.fillRect(wx - 22, wy, 44, 75);
+        ctx.fillStyle = "#fde68a";
+        ctx.beginPath();
+        ctx.arc(wx, wy - 20, 20, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 監視員の向きと吹き出し
+        const facingLeft = state.watcherAlert === 2;
+        ctx.fillStyle = "#0f172a";
+        ctx.fillRect(wx + (facingLeft ? -14 : 2), wy - 24, 6, 6);
+        ctx.fillRect(wx + (facingLeft ? -5 : 11), wy - 24, 6, 6);
+
+        if (state.watcherAlert === 2) {
+          ctx.fillStyle = "#ef4444";
+          ctx.font = "bold 36px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("！", wx, wy - 62);
+
+          // 視線ライン
+          ctx.strokeStyle = "rgba(239, 68, 68, 0.45)";
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(wx - 16, wy - 20);
+          ctx.lineTo(245, 290);
+          ctx.stroke();
+        } else if (state.watcherAlert === 1) {
+          ctx.fillStyle = "#facc15";
+          ctx.font = "bold 32px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("？", wx, wy - 62);
+        }
+
+        // プレイヤー（左側）
+        const px = 210;
+        const py = 300;
+        ctx.fillStyle = state.runners[0].shirt;
+        ctx.fillRect(px - 22, py, 44, 72);
+        ctx.fillStyle = "#fde68a";
+        ctx.beginPath();
+        ctx.arc(px, py - 20, 20, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 飲むポーズ（横の破片なし）
+        if (state.holdingDrink) {
+          drawMetallicCan(px + 34, py - 12, 0.85);
+        } else {
+          drawMetallicCan(px + 54, py + 34, 0.8);
+        }
+
+        // 覚醒ゲージ
+        ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+        ctx.fillRect(24, 18, 320, 68);
+        ctx.strokeStyle = "rgba(255,255,255,0.2)";
+        ctx.strokeRect(24, 18, 320, 68);
+
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "bold 16px sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText(`覚醒パワー: ${Math.floor(state.charge)}%  /  残り ${Math.max(0, state.timer).toFixed(1)}s`, 38, 44);
+
+        ctx.fillStyle = "#334155";
+        ctx.fillRect(38, 56, 290, 16);
+        const ratio = Math.min(1, state.charge / 100);
+        ctx.fillStyle = ratio >= 0.85 ? "#22c55e" : "#38bdf8";
+        ctx.fillRect(38, 56, 290 * ratio, 16);
+      }
+
+      function drawRaceScene() {
+        drawStadiumBg();
+
+        // トラック
+        const trackTop = 175;
+        const laneH = 74;
+        for (let i = 0; i < 4; i++) {
+          ctx.fillStyle = i % 2 === 0 ? "#9a3412" : "#b45309";
+          ctx.fillRect(0, trackTop + i * laneH, W, laneH - 4);
+        }
+
+        const startX = 95;
+        const finishX = W - 105;
+
+        // ゴールライン
+        ctx.strokeStyle = "#ffffff";
+        ctx.setLineDash([8, 8]);
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(finishX, trackTop);
+        ctx.lineTo(finishX, trackTop + 4 * laneH - 4);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        computeRanks();
+
+        for (const r of state.runners) {
+          const x = startX + (finishX - startX) * (r.distance / 100);
+          const y = trackTop + r.id * laneH + 36;
+
+          ctx.fillStyle = r.shirt;
+          ctx.fillRect(x - 14, y - 18, 28, 28);
+          ctx.fillStyle = "#fde68a";
+          ctx.beginPath();
+          ctx.arc(x, y - 26, 11, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "bold 13px sans-serif";
+          ctx.textAlign = "center";
+          const rankLabel = r.finished ? `${r.finishRank}位` : `${r.liveRank}位`;
+          ctx.fillText(`${r.name} (${rankLabel}) ${r.distance.toFixed(1)}m`, x, y - 44);
+        }
+
+        for (const b of state.burstPopups) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, b.life / 0.75);
+          ctx.fillStyle = "#fde047";
+          ctx.font = "900 26px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(b.text, b.x, b.y);
+          ctx.restore();
+        }
+      }
+
+      function drawTitleOrEndScene() {
+        drawStadiumBg();
+        ctx.fillStyle = "rgba(9, 15, 29, 0.82)";
+        ctx.fillRect(70, 80, W - 140, H - 150);
+        ctx.strokeStyle = "rgba(255,255,255,0.18)";
+        ctx.strokeRect(70, 80, W - 140, H - 150);
+
+        ctx.textAlign = "center";
+        if (state.phase === "title") {
+          ctx.fillStyle = "#38bdf8";
+          ctx.font = "900 40px sans-serif";
+          ctx.fillText("バレずに覚醒！！", W / 2, 155);
+          ctx.fillStyle = "#e2e8f0";
+          ctx.font = "18px sans-serif";
+          ctx.fillText("監視員の目を盗んでドリンクを飲み干し、100m走で1位を目指せ！", W / 2, 205);
+          drawMetallicCan(W / 2, 285, 1.2);
+          ctx.fillStyle = "#fbbf24";
+          ctx.font = "bold 20px sans-serif";
+          ctx.fillText("「スタート / リスタート」を押すか画面をクリックして開始", W / 2, 375);
+        } else if (state.phase === "busted") {
+          ctx.fillStyle = "#ef4444";
+          ctx.font = "900 38px sans-serif";
+          ctx.fillText("バレて爆散！", W / 2, 155);
+          ctx.fillStyle = "#f8fafc";
+          ctx.font = "19px sans-serif";
+          ctx.fillText(state.reason, W / 2, 215);
+          ctx.fillStyle = "#94a3b8";
+          ctx.font = "17px sans-serif";
+          ctx.fillText(`到達チャージ：${Math.floor(state.charge)}%`, W / 2, 265);
+          ctx.fillStyle = "#38bdf8";
+          ctx.font = "bold 19px sans-serif";
+          ctx.fillText("もう一度挑戦するにはスタートを押してください", W / 2, 355);
+        } else if (state.phase === "finish") {
+          const playerRank = state.runners[0].finishRank;
+          ctx.fillStyle = playerRank === 1 ? "#facc15" : "#38bdf8";
+          ctx.font = "900 36px sans-serif";
+          ctx.fillText(`レース結果：${playerRank}位！`, W / 2, 140);
+
+          const ordered = [...state.finishOrder].sort((a, b) => a.finishRank - b.finishRank);
+          ctx.font = "bold 18px sans-serif";
+          ordered.forEach((r, idx) => {
+            const line = `${r.finishRank}位　${r.name}（${r.role}） — ${r.finishTime.toFixed(2)}秒`;
+            ctx.fillStyle = r.id === 0 ? "#38bdf8" : "#e2e8f0";
+            ctx.fillText(line, W / 2, 195 + idx * 36);
+          });
+        }
+      }
+
+      function render() {
+        if (state.phase === "stealth") {
+          drawStealthScene();
+        } else if (state.phase === "race") {
+          drawRaceScene();
+        } else {
+          drawTitleOrEndScene();
+        }
+      }
+
+      let lastTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      startBtn.addEventListener("click", () => {
+        ensureAudio();
+        resetGame();
+      });
+
+      soundBtn.addEventListener("click", () => {
+        soundEnabled = !soundEnabled;
+        soundBtn.textContent = soundEnabled ? "音：ON" : "音：OFF";
+        if (soundEnabled) {
+          ensureAudio();
+          playTone(600, 0.08, "sine", 0.06);
+        }
+      });
+
+      actionBtn.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        triggerTapAction(true);
+      });
+      actionBtn.addEventListener("pointerup", () => releaseHoldAction());
+      actionBtn.addEventListener("pointerleave", () => releaseHoldAction());
+      actionBtn.addEventListener("pointercancel", () => releaseHoldAction());
+
+      canvas.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        triggerTapAction(true);
+      });
+      window.addEventListener("pointerup", () => releaseHoldAction());
+
+      window.addEventListener("keydown", (e) => {
+        if (["Space", "Enter", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) {
+          if (document.activeElement !== startBtn && document.activeElement !== soundBtn) {
+            e.preventDefault();
+          }
+          triggerTapAction(!e.repeat);
+        }
+      });
+
+      window.addEventListener("keyup", (e) => {
+        if (e.code === "Space") {
+          releaseHoldAction();
+        }
+      });
+
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
